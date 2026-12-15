@@ -1,5 +1,10 @@
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", function () {
+
+    // ==========================================
+    // MONO - CUSTOMER PRODUCT CATALOG
+    // ==========================================
+
     const catalogContainer = document.getElementById("catalog-products");
     const searchInput = document.getElementById("product-search");
     const categoryFilter = document.getElementById("category-filter");
@@ -16,32 +21,61 @@ document.addEventListener("DOMContentLoaded", () => {
         !emptyState
     ) return;
 
-    function getCatalogProducts() {
-        if (typeof getProducts === "function") {
-            return getProducts();
-        }
 
-        if (typeof products !== "undefined") {
-            return products;
-        }
+    // ==========================================
+    // GET LATEST ADMIN PRODUCTS
+    // ==========================================
+
+    function getCatalogProducts() {
 
         try {
-            return JSON.parse(localStorage.getItem("monoProducts")) || [];
+
+            const savedProducts = localStorage.getItem("monoProducts");
+
+            if (savedProducts === null) {
+                return [];
+            }
+
+            const parsedProducts = JSON.parse(savedProducts);
+
+            if (!Array.isArray(parsedProducts)) {
+                console.error("MONO: Invalid product data.");
+                return [];
+            }
+
+            return parsedProducts.filter(product =>
+                product &&
+                product.status !== "inactive" &&
+                product.status !== "deleted"
+            );
+
         } catch (error) {
-            console.error("Unable to load products:", error);
+
+            console.error("MONO: Unable to load products:", error);
             return [];
+
         }
+
     }
 
+
+    // ==========================================
+    // HELPERS
+    // ==========================================
+
     function formatPrice(price) {
+
         return new Intl.NumberFormat("id-ID", {
             style: "currency",
             currency: "IDR",
             maximumFractionDigits: 0
-        }).format(price);
+        }).format(Number(price) || 0);
+
     }
 
+
     function escapeHTML(value) {
+
         return String(value ?? "").replace(/[&<>"']/g, character => ({
             "&": "&amp;",
             "<": "&lt;",
@@ -49,14 +83,25 @@ document.addEventListener("DOMContentLoaded", () => {
             '"': "&quot;",
             "'": "&#039;"
         })[character]);
+
     }
 
+
+    // ==========================================
+    // LOAD CATEGORIES
+    // ==========================================
+
     function loadCategories() {
+
         const currentCategory = categoryFilter.value;
         const products = getCatalogProducts();
 
         const categories = [
-            ...new Set(products.map(product => product.category).filter(Boolean))
+            ...new Set(
+                products
+                    .map(product => product.category)
+                    .filter(Boolean)
+            )
         ].sort();
 
         categoryFilter.innerHTML = `
@@ -64,20 +109,29 @@ document.addEventListener("DOMContentLoaded", () => {
         `;
 
         categories.forEach(category => {
+
             const option = document.createElement("option");
 
             option.value = category;
             option.textContent = category;
 
             categoryFilter.appendChild(option);
+
         });
 
-        if (categories.includes(currentCategory)) {
-            categoryFilter.value = currentCategory;
-        }
+        categoryFilter.value = categories.includes(currentCategory)
+            ? currentCategory
+            : "all";
+
     }
 
+
+    // ==========================================
+    // RENDER CATALOG
+    // ==========================================
+
     function renderCatalog() {
+
         const products = getCatalogProducts();
 
         const keyword = searchInput.value.toLowerCase().trim();
@@ -85,6 +139,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const sorting = sortFilter.value;
 
         let filteredProducts = products.filter(product => {
+
             const name = String(product.name || "").toLowerCase();
             const category = String(product.category || "").toLowerCase();
 
@@ -97,21 +152,32 @@ document.addEventListener("DOMContentLoaded", () => {
                 product.category === selectedCategory;
 
             return matchesSearch && matchesCategory;
+
         });
 
+
+        // SORTING
+
         if (sorting === "low-high") {
-            filteredProducts.sort((a, b) => a.price - b.price);
+            filteredProducts.sort((a, b) =>
+                Number(a.price) - Number(b.price)
+            );
         }
 
         if (sorting === "high-low") {
-            filteredProducts.sort((a, b) => b.price - a.price);
+            filteredProducts.sort((a, b) =>
+                Number(b.price) - Number(a.price)
+            );
         }
 
         if (sorting === "name") {
             filteredProducts.sort((a, b) =>
-                a.name.localeCompare(b.name)
+                String(a.name || "").localeCompare(String(b.name || ""))
             );
         }
+
+
+        // CLEAR CATALOG
 
         catalogContainer.innerHTML = "";
 
@@ -120,37 +186,67 @@ document.addEventListener("DOMContentLoaded", () => {
 
         emptyState.hidden = filteredProducts.length !== 0;
 
+        if (filteredProducts.length === 0) return;
+
+
+        // PRODUCT CARDS
+
         filteredProducts.forEach(product => {
+
             const card = document.createElement("article");
 
             card.className = "catalog-product";
 
+            const productImage = escapeHTML(
+                product.image ||
+                "https://placehold.co/600x600?text=No+Image"
+            );
+
+            const productName = escapeHTML(product.name);
+            const productCategory = escapeHTML(product.category);
+            const productPrice = formatPrice(product.price);
+            const productId = encodeURIComponent(product.id);
+
             card.innerHTML = `
+
                 <div class="catalog-product-image">
+
                     <img
-                        src="${escapeHTML(product.image)}"
-                        alt="${escapeHTML(product.name)}"
+                        src="${productImage}"
+                        alt="${productName}"
+                        loading="lazy"
                     >
+
                 </div>
 
                 <div class="catalog-product-info">
-                    <span>${escapeHTML(product.category)}</span>
 
-                    <h3>${escapeHTML(product.name)}</h3>
+                    <span>${productCategory}</span>
+
+                    <h3>${productName}</h3>
 
                     <p class="catalog-product-price">
-                        ${formatPrice(product.price)}
+                        ${productPrice}
                     </p>
 
-                    <a href="product-detail.html?id=${encodeURIComponent(product.id)}">
+                    <a href="product-detail.html?id=${productId}">
                         View Details
                     </a>
+
                 </div>
+
             `;
 
             catalogContainer.appendChild(card);
+
         });
+
     }
+
+
+    // ==========================================
+    // EVENTS
+    // ==========================================
 
     searchInput.addEventListener("input", renderCatalog);
 
@@ -158,6 +254,26 @@ document.addEventListener("DOMContentLoaded", () => {
 
     sortFilter.addEventListener("change", renderCatalog);
 
+
+    // ==========================================
+    // CROSS-TAB SYNCHRONIZATION
+    // ==========================================
+
+    window.addEventListener("storage", function (event) {
+
+        if (event.key === "monoProducts") {
+            loadCategories();
+            renderCatalog();
+        }
+
+    });
+
+
+    // ==========================================
+    // INITIALIZE
+    // ==========================================
+
     loadCategories();
     renderCatalog();
+
 });

@@ -1,3 +1,4 @@
+
 (function () {
     const loginForm = document.getElementById("customer-login-form");
 
@@ -34,9 +35,11 @@
         loginButton.disabled = true;
         loginButton.textContent = "Signing In...";
 
-        showError("Customer authentication is not connected yet.");
+        // FRONTEND LOGIN SIMULATION
+        localStorage.setItem("monoCustomerLoggedIn", "true");
+        localStorage.setItem("monoCustomerUsername", email);
 
-        loginButton.disabled = false;
-        loginButton.textContent = "Sign In";
+        // REDIRECT TO HOME
+        window.location.href = "../index.html";
     });
 })();

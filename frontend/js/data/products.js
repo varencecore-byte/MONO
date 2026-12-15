@@ -38,70 +38,85 @@ const defaultProducts = [
     }
 ];
 
-// LOAD PRODUCT DATA
-
-let products = [...defaultProducts];
-
 function loadProducts() {
+
     try {
+
         const savedProducts = localStorage.getItem("monoProducts");
 
         if (savedProducts !== null) {
+
             const parsedProducts = JSON.parse(savedProducts);
 
             if (Array.isArray(parsedProducts)) {
                 products = parsedProducts;
+            } else {
+                products = [...defaultProducts];
+                saveProducts(products);
             }
+
         } else {
-            saveProducts(defaultProducts);
+
+            products = [...defaultProducts];
+            saveProducts(products);
+
         }
 
     } catch (error) {
-        console.error("Unable to load products:", error);
+
+        console.error("MONO: Unable to load products:", error);
+
+        products = [...defaultProducts];
+
     }
+
+    window.products = products;
 
     return products;
 }
-
-// SAVE PRODUCT DATA
-
 function saveProducts(updatedProducts) {
+
     if (!Array.isArray(updatedProducts)) {
-        console.error("Product data must be an array.");
+        console.error("MONO: Product data must be an array.");
         return false;
     }
 
     try {
+
         localStorage.setItem(
             "monoProducts",
             JSON.stringify(updatedProducts)
         );
 
         products = updatedProducts;
+        window.products = products;
 
         return true;
 
     } catch (error) {
-        console.error("Unable to save products:", error);
-        return false;
-    }
-}
 
-// GET ALL PRODUCTS
+        console.error("MONO: Unable to save products:", error);
+
+        return false;
+
+    }
+
+}
 
 function getProducts() {
     return loadProducts();
 }
 
-// GET PRODUCT BY ID
-
 function getProductById(productId) {
-    return loadProducts().find(
-        product => Number(product.id) === Number(productId)
+
+    return loadProducts().find(product =>
+        Number(product.id) === Number(productId)
     ) || null;
+
 }
 
-// SHARE FUNCTIONS
+let products = [];
+
 
 window.products = products;
 window.loadProducts = loadProducts;
@@ -109,7 +124,4 @@ window.saveProducts = saveProducts;
 window.getProducts = getProducts;
 window.getProductById = getProductById;
 
-// INITIALIZE
-
 loadProducts();
-window.products = products;

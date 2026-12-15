@@ -1,4 +1,3 @@
-
 (function () {
     const loginForm = document.getElementById("admin-login-form");
 
